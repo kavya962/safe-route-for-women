@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>SafeRoute - AI Safety Navigation</title>
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <!-- FontAwesome for icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <!-- Auth Modal Overlay -->
+    <div id="auth-modal">
+        <div class="auth-container">
+            <div class="auth-logo"><i class="fa-solid fa-shield-halved"></i> SafeRoute</div>
+            <p class="auth-subtitle">Sign in to sync your trusted contacts and secure your routes.</p>
+            
+            <div class="auth-tabs">
+                <button id="tab-login" class="auth-tab active">Login</button>
+                <button id="tab-signup" class="auth-tab">Sign Up</button>
+            </div>
+
+            <!-- Login Form -->
+            <form id="login-form" class="auth-form">
+                <input type="email" id="login-email" placeholder="Email Address" required>
+                <input type="password" id="login-password" placeholder="Password" required>
+                <button type="submit" class="auth-submit-btn">Login</button>
+                <p class="auth-error" id="login-error"></p>
+                <button type="button" id="guest-btn" class="guest-btn">Continue as Guest</button>
+            </form>
+
+            <!-- Signup Form -->
+            <form id="signup-form" class="auth-form hidden">
+                <input type="text" id="signup-name" placeholder="Full Name" required>
+                <input type="email" id="signup-email" placeholder="Email Address" required>
+                <input type="password" id="signup-password" placeholder="Password (min 6 chars)" required>
+                <button type="submit" class="auth-submit-btn">Sign Up</button>
+                <p class="auth-error" id="signup-error"></p>
+            </form>
+        </div>
+    </div>
+
+    <div id="app-container">
+        <!-- Header -->
+        <header>
+            <div class="logo">
+                <i class="fa-solid fa-shield-halved"></i> SafeRoute
+            </div>
+            <div class="profile-icon">
+                <i class="fa-solid fa-user"></i>
+            </div>
+        </header>
+
+        <!-- Search Bar Overlay -->
+        <div class="search-overlay">
+            <div class="search-box">
+                <i class="fa-solid fa-location-dot"></i>
+                <input type="text" id="destination-input" placeholder="Where do you want to go safely?">
+                <button id="route-btn"><i class="fa-solid fa-arrow-right"></i></button>
+            </div>
+        </div>
+
+        <!-- Map Container -->
+        <div id="map"></div>
+        <div class="map-gradient top-gradient"></div>
+        <div class="map-gradient bottom-gradient"></div>
+
+        <!-- Danger Zone Alert Notification -->
+        <div id="danger-alert" class="hidden">
+            <i class="fa-solid fa-triangle-exclamation pulse"></i>
+            <div class="alert-text">
+                <strong>Danger Zone Detected!</strong>
+                <span>High incident area ahead. Please stay alert.</span>
+            </div>
+            <button id="close-alert"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+
+        <!-- Route Info Panel (Hidden initially) -->
+        <div id="route-panel" class="bottom-sheet hidden">
+            <div class="drag-handle"></div>
+            <h3 class="panel-title">Route Options</h3>
+            <div class="route-options">
+                <div class="route-card safe active" id="safe-route-card">
+                    <div class="route-header">
+                        <span class="route-badge"><i class="fa-solid fa-shield-check"></i> Safest Route</span>
+                        <span class="route-time" id="safe-time">-- min</span>
+                    </div>
+                    <div class="route-details">
+                        <span class="safety-score">Safety Score: <strong>98/100</strong></span>
+                        <p>Avoids 2 known danger zones. Well-lit streets.</p>
+                    </div>
+                </div>
+                <div class="route-card shortest" id="short-route-card">
+                    <div class="route-header">
+                        <span class="route-badge neutral"><i class="fa-solid fa-bolt"></i> Shortest Route</span>
+                        <span class="route-time" id="short-time">-- min</span>
+                    </div>
+                    <div class="route-details">
+                        <span class="safety-score warning">Safety Score: <strong>45/100</strong></span>
+                        <p>Crosses 1 danger zone. Poor lighting reported.</p>
+                    </div>
+                </div>
+            </div>
+            <button class="primary-btn" id="start-nav-btn">Start Safe Navigation</button>
+        </div>
+
+        <!-- Emergency Modal (Hidden initially) -->
+        <div id="emergency-modal" class="hidden">
+            <div class="modal-content">
+                <div class="sos-animation">
+                    <div class="ring"></div>
+                    <div class="ring delay"></div>
+                    <i class="fa-solid fa-phone-volume"></i>
+                </div>
+                <h2>SOS Activated</h2>
+                <p id="sos-status-text">Sharing live location with emergency contacts and local authorities...</p>
+                <div class="countdown" id="sos-countdown">10</div>
+                <button class="cancel-btn" id="cancel-sos-btn">Cancel</button>
+            </div>
+        </div>
+
+        <!-- Community Modal (Hidden initially) -->
+        <div id="community-modal" class="bottom-sheet hidden" style="height: 70vh; z-index: 25;">
+            <div class="drag-handle" id="close-community"></div>
+            <h3 class="panel-title">Trusted Contacts</h3>
+            
+            <div class="add-contact-form">
+                <input type="text" id="contact-name" placeholder="Contact Name (e.g., Mom)">
+                <input type="tel" id="contact-phone" placeholder="Phone Number">
+                <button class="primary-btn" id="add-contact-btn" style="padding: 10px; margin-top: 10px;">Add Member</button>
+            </div>
+
+            <div class="contacts-list" id="contacts-list">
+                <!-- Contacts will be injected here via JS -->
+            </div>
+        </div>
+
+        <!-- Bottom Navigation -->
+        <nav class="bottom-nav">
+            <div class="nav-item active">
+                <i class="fa-solid fa-map-location-dot"></i>
+                <span>Map</span>
+            </div>
+            <div class="nav-item" id="nav-community">
+                <i class="fa-solid fa-users"></i>
+                <span>Community</span>
+            </div>
+            <div class="nav-item sos-wrapper" id="sos-btn">
+                <div class="sos-button">SOS</div>
+            </div>
+            <div class="nav-item">
+                <i class="fa-solid fa-bell"></i>
+                <span>Alerts</span>
+            </div>
+            <div class="nav-item">
+                <i class="fa-solid fa-gear"></i>
+                <span>Settings</span>
+            </div>
+            <div class="home-indicator"></div>
+        </nav>
+    </div>
+
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    
+    <!-- Firebase JS SDK (Compat version for simplicity) -->
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+    
+    <script src="app.js"></script>
+</body>
+</html>
